@@ -1,15 +1,26 @@
 name: Ruby
 
+# Draft PRs skip CI (job-level guard below); agents run local verification
+# before marking a pull request ready for review.
 on:
   push:
     branches:
       - main
 
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Cancel superseded runs only for pull requests; push runs keep their own group
+# so the default-branch queue is never disrupted.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     name: Ruby ${{ matrix.ruby }}
     strategy:
       matrix:
